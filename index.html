@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>KAIRK TERMINAL — debate with KIRK AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #000000;
+      --terminal-bg: #050505;
+      --terminal-border: #1a1a1a;
+      --accent: #00ff99;
+      --accent-soft: rgba(0, 255, 153, 0.2);
+      --text-main: #e5ffe5;
+      --text-dim: #5cffc2;
+      --error: #ff4477;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Mono",
+        "Menlo", "Consolas", "Liberation Mono", monospace;
+      background: radial-gradient(circle at top, #050505 0, #000 50%, #000 100%);
+      color: var(--text-main);
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1200px;
+      padding: 24px clamp(16px, 4vw, 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Header */
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      opacity: 0.8;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .title {
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cursor {
+      width: 9px;
+      height: 1.3em;
+      background: var(--accent);
+      display: inline-block;
+      animation: blink 1s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--text-dim);
+      opacity: 0.9;
+    }
+
+    .status-pill {
+      border-radius: 999px;
+      border: 1px solid var(--terminal-border);
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      background: radial-gradient(circle at top left, #001f13 0, #000 60%);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-soft);
+    }
+
+    /* Layout */
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr);
+      gap: 20px;
+      min-height: 0;
+    }
+
+    @media (max-width: 900px) {
+      .content {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Terminal panel */
+
+    .terminal-card {
+      background: radial-gradient(circle at top left, #050b09 0, #020202 55%, #000 100%);
+      border-radius: 18px;
+      border: 1px solid var(--terminal-border);
+      box-shadow:
+        0 0 0 1px rgba(0, 255, 153, 0.03),
+        0 22px 55px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 360px;
+    }
+
+    .terminal-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--terminal-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.9), #020d08);
+    }
+
+    .traffic-lights {
+      display: flex;
+      gap: 6px;
+    }
+
+    .light {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #151515;
+    }
+
+    .light.red { background: #ff5f57; }
+    .light.yellow { background: #febc2e; }
+    .light.green { background: #28c840; }
+
+    .terminal-title {
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      opacity: 0.8;
+    }
+
+    .terminal-body {
+      padding: 12px 14px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .log {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 6px;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent-soft) transparent;
+    }
+
+    .log::-webkit-scrollbar {
+      width: 6px;
+    }
+    .log::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .log::-webkit-scrollbar-thumb {
+      background: var(--accent-soft);
+      border-radius: 999px;
+    }
+
+    .log-line {
+      white-space: pre-wrap;
+      margin-bottom: 4px;
+    }
+
+    .log-line.system {
+      color: var(--text-dim);
+      opacity: 0.9;
+    }
+
+    .log-line.user {
+      color: var(--accent);
+    }
+
+    .log-line.bot {
+      color: var(--text-main);
+    }
+
+    .prompt-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .prompt-label {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    .prompt-input-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .prompt-input {
+      width: 100%;
+      padding: 8px 70px 8px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--terminal-border);
+      outline: none;
+      background: rgba(0, 0, 0, 0.9);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    .prompt-input::placeholder {
+      color: rgba(92, 255, 194, 0.4);
+    }
+
+    .send-btn {
+      position: absolute;
+      right: 3px;
+      top: 3px;
+      bottom: 3px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: radial-gradient(circle at top, var(--accent) 0, #00a35c 80%);
+      color: #00170d;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 0 16px rgba(0, 255, 153, 0.3);
+    }
+
+    .send-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 0 8px rgba(0, 255, 153, 0.2);
+    }
+
+    .send-btn[disabled] {
+      opacity: 0.6;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .send-icon {
+      font-size: 0.9rem;
+      transform: translateY(1px);
+    }
+
+    /* Sidebar */
+
+    .side-card {
+      background: radial-gradient(circle at top right, #03110a 0, #020202 60%, #000 100%);
+      border-radius: 18px;
+      border: 1px solid var(--terminal-border);
+      padding: 16px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.85rem;
+      box-shadow:
+        0 0 0 1px rgba(0, 255, 153, 0.04),
+        0 18px 40px rgba(0, 0, 0, 0.9);
+    }
+
+    .side-heading {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .side-section {
+      border-left: 1px solid rgba(0, 255, 153, 0.18);
+      padding-left: 10px;
+      margin-left: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .side-label {
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 0.7rem;
+      opacity: 0.9;
+    }
+
+    .side-value {
+      font-size: 0.86rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      border-radius: 999px;
+      border: 1px solid rgba(0, 255, 153, 0.25);
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-dim);
+      background: rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+
+    .footer-note {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: rgba(92, 255, 194, 0.6);
+      border-top: 1px solid rgba(0, 255, 153, 0.15);
+      padding-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mono {
+      font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div class="title-block">
+        <span class="brand mono">KAIRK TERMINAL</span>
+        <h1 class="title mono">
+          KAIRK TERMINAL
+          <span class="cursor"></span>
+        </h1>
+        <span class="subtitle mono">debate with kirk ai</span>
+      </div>
+
+      <div>
+        <span class="status-pill mono">
+          <span class="dot"></span>
+          LIVE · KIRK AI ONLINE
+        </span>
+      </div>
+    </header>
+
+    <section class="content">
+      <!-- Terminal / Chatbot -->
+      <article class="terminal-card" aria-label="KAIRK TERMINAL chatbot">
+        <div class="terminal-header">
+          <div class="traffic-lights">
+            <span class="light red"></span>
+            <span class="light yellow"></span>
+            <span class="light green"></span>
+          </div>
+          <div class="terminal-title mono">
+            KAIRK@TERMINAL:~ / debate-with-kirk-ai
+          </div>
+          <div style="width: 40px;"></div>
+        </div>
+
+        <div class="terminal-body">
+          <div id="log" class="log mono" aria-live="polite">
+            <div class="log-line system">[BOOT] KAIRK TERMINAL v1.0 initialized.</div>
+            <div class="log-line system">[LINK] Establishing debate channel to KIRK AI…</div>
+            <div class="log-line system">[STATUS] Secure session opened. You are now live.</div>
+            <div class="log-line bot">
+              KIRK AI ▸ State your thesis. I will respond.
+            </div>
+          </div>
+
+          <form id="chat-form" class="prompt-row" autocomplete="off">
+            <span class="prompt-label mono">&gt;</span>
+            <div class="prompt-input-wrap">
+              <input
+                id="prompt"
+                type="text"
+                class="prompt-input mono"
+                placeholder="Type your argument, press Enter to debate…"
+                aria-label="Type your message to KIRK AI"
+                autofocus
+              />
+              <button type="submit" class="send-btn mono" id="send-btn">
+                SEND
+                <span class="send-icon">↵</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </article>
+
+      <!-- Side info panel -->
+      <aside class="side-card">
+        <div class="side-heading mono">session telemetry</div>
+
+        <div class="side-section">
+          <div class="side-label mono">mode</div>
+          <div class="side-value mono">DEBATE · HUMAN vs KIRK AI</div>
+        </div>
+
+        <div class="side-section">
+          <div class="side-label mono">how to use</div>
+          <ul class="side-value mono" style="list-style: none; padding-left: 0;">
+            <li>• Type a claim, question, or argument.</li>
+            <li>• KIRK AI will challenge, defend, or refute it.</li>
+            <li>• Iterate to sharpen your thinking.</li>
+          </ul>
+        </div>
+
+        <div class="side-section">
+          <div class="side-label mono">preset prompts</div>
+          <div class="badge-row mono" id="preset-row">
+            <button class="badge" type="button" data-prompt="Play devil's advocate against my idea.">
+              DEVIL'S ADVOCATE
+            </button>
+            <button class="badge" type="button" data-prompt="Debate me like a hostile expert.">
+              HOSTILE EXPERT
+            </button>
+            <button class="badge" type="button" data-prompt="Show me the strongest objections.">
+              STEELMAN OBJECTIONS
+            </button>
+          </div>
+        </div>
+
+        <div class="footer-note mono">
+          <span>KAIRK TERMINAL © <span id="year"></span></span>
+          <span style="opacity: 0.7;">Prototype front-end · hook this to your AI backend.</span>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const logEl = document.getElementById("log");
+    const form = document.getElementById("chat-form");
+    const promptInput = document.getElementById("prompt");
+    const sendBtn = document.getElementById("send-btn");
+    const presets = document.querySelectorAll("[data-prompt]");
+    const yearEl = document.getElementById("year");
+
+    yearEl.textContent = new Date().getFullYear();
+
+    function appendLine(text, type = "system") {
+      const line = document.createElement("div");
+      line.className = "log-line " + type;
+      line.textContent = text;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    // Simple fake "KIRK AI" for the front-end demo.
+    // Replace this with your real API call.
+    async function fakeKirkReply(userText) {
+      // Show typing status
+      sendBtn.disabled = true;
+      sendBtn.textContent = "THINKING…";
+
+      // Small delay to feel alive
+      await new Promise((resolve) => setTimeout(resolve, 600 + Math.random() * 700));
+
+      const templates = [
+        (t) =>
+          "KIRK AI ▸ If your thesis is: “" +
+          t +
+          "”, what is the strongest objection you can imagine yourself?",
+        (t) =>
+          "KIRK AI ▸ I can argue against that: " +
+          summarize(t) +
+          ". Why do you think that assumption holds?",
+        (t) =>
+          "KIRK AI ▸ Let's separate claims from evidence. What concrete facts support “" +
+          summarize(t) +
+          "”?",
+        (t) =>
+          "KIRK AI ▸ Suppose I disagree completely. How would you convince a hostile but rational skeptic?"
+      ];
+
+      const pick = templates[Math.floor(Math.random() * templates.length)];
+      const reply = pick(userText.trim());
+
+      appendLine(reply, "bot");
+
+      sendBtn.disabled = false;
+      sendBtn.textContent = "SEND";
+    }
+
+    function summarize(text) {
+      const trimmed = text.trim();
+      if (trimmed.length <= 80) return trimmed;
+      return trimmed.slice(0, 77) + "…";
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const value = promptInput.value.trim();
+      if (!value) return;
+
+      appendLine("YOU ▸ " + value, "user");
+      promptInput.value = "";
+      fakeKirkReply(value);
+    });
+
+    presets.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        promptInput.value = btn.getAttribute("data-prompt");
+        promptInput.focus();
+      });
+    });
+  </script>
+</body>
+</html>
